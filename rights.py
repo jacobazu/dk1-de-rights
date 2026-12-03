@@ -99,7 +99,7 @@ t2 = nw_test(both["err_auction"] - both["err_guess"]) | {
     "mae_auction": both["err_auction"].mean(), "mae_guess": both["err_guess"].mean()}
 
 out = {"test1_gap": t1, "by_period": by_period, "germany_to_dk1_only": t_dk1, "test2_guess_vs_auction": t2}
-m.reset_index().round(4).to_csv("results/monthly.csv", index=False)
+m.round(4).reset_index().to_csv("results/monthly.csv", index=False)
 with open("results/tests.json", "w") as f:
     json.dump(out, f, indent=2, default=float)
 print(json.dumps(out, indent=2, default=lambda v: round(float(v), 4)))

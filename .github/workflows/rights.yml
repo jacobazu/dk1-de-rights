@@ -4,7 +4,7 @@ name: rights
 on:
   push:
     branches: [main]
-    paths: ["rights.py", ".github/workflows/rights.yml"]
+    paths: ["rights.py", "chart.py", ".github/workflows/rights.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python rights.py
+      - run: python chart.py
       - name: Save results
         run: |
           git config user.name jacobazu
