@@ -28,11 +28,11 @@ prices = eds("Elspotprices", start="1999-07-01", end="2022-10-01", filter='{"Pri
 for d in (old, new, prices):
     d["month"] = pd.to_datetime(d["HourDK"]).dt.to_period("M")
 
-# 2021 is in both auction datasets: check they agree, then use the newer one from 2021
+# 2021 is in both auction datasets, the newer one has gaps: check they agree where both have it, old one to 2021
 cols = ["MonthlyAuctionConRentEUR", "YearlyAuctionConRentEUR", "SoldExportCapacity", "SoldImportCapacity"]
-overlap = (old[old["month"] >= pd.Period("2021-01", "M")].groupby("month")[cols].sum()
-           - new[new["month"] <= pd.Period("2021-12", "M")].groupby("month")[cols].sum()).abs().max()
-auction = pd.concat([old[old["month"] < pd.Period("2021-01", "M")], new])
+overlap = (old.groupby("month")[cols].sum() - new.groupby("month")[cols].sum()).abs().max()
+print("2021 months in the newer dataset:", new.loc[new["month"] <= pd.Period("2021-12", "M"), "month"].nunique())
+auction = pd.concat([old, new[new["month"] >= pd.Period("2022-01", "M")]])
 
 # export = DK1 to Germany, import = Germany to DK1 (export is stored as a negative number)
 auction["to_de"] = auction["SoldExportCapacity"].abs()
@@ -58,6 +58,8 @@ m["dk1_price_hours"] = p.get("DK1", 0)
 m["de_price_hours"] = p.get("DE", 0)
 m = m.fillna({"dk1_price_hours": 0, "de_price_hours": 0})
 m["prices_complete"] = (m["dk1_price_hours"] >= m["hours"] - 1) & (m["de_price_hours"] >= m["hours"] - 1)
+# before 2007 the income columns are 0 even when MW were sold, so income is unknown there
+m["income_known"] = (m["monthly_rent_eur"].fillna(0) + m["yearly_rent_eur"].fillna(0)) > 0
 
 Path("results").mkdir(exist_ok=True)
 m.reset_index().to_csv("results/datamap.csv", index=False)
@@ -69,6 +71,11 @@ print("months with any MW sold:", sold.sum(), "| both ways:", (sold & ~m["only_t
 print("only DK1 to DE:", m["only_to_de"].sum(), "| only DE to DK1:", m["only_to_dk1"].sum())
 print("months with complete DK1 and DE prices:", m["prices_complete"].sum(),
       "| first DE price month:", m.index[m["de_price_hours"] > 0].min())
-print("usable per direction (one way sold, prices complete):",
-      (m["only_to_de"] & m["prices_complete"]).sum(), "to DE,", (m["only_to_dk1"] & m["prices_complete"]).sum(), "to DK1")
-print("usable for the combined check (any MW sold, prices complete):", (sold & m["prices_complete"]).sum())
+ok = m["prices_complete"] & m["income_known"]
+m["usable"] = sold & ok
+m.reset_index().to_csv("results/datamap.csv", index=False)
+print("months with income known:", m["income_known"].sum(), "| first:", m.index[m["income_known"]].min())
+print("usable per direction (one way sold, prices and income known):",
+      (m["only_to_de"] & ok).sum(), "to DE,", (m["only_to_dk1"] & ok).sum(), "to DK1")
+print("usable for the combined check (any MW sold, prices and income known):", m["usable"].sum(),
+      "|", m.index[m["usable"]].min(), "to", m.index[m["usable"]].max())
