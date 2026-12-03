@@ -18,7 +18,7 @@ def get(call, **params):
 
 
 corridors = get("getcorridors") or []
-print("corridors:", len(codes), "| D1-DE listed:", "D1-DE" in str(corridors), "| DE-D1 listed:", "DE-D1" in str(corridors))
+print("corridors:", len(corridors), "| D1-DE listed:", "D1-DE" in str(corridors), "| DE-D1 listed:", "DE-D1" in str(corridors))
 
 # one 31-day window now, one in 2022 just after Energinet's own data stops
 for corridor in ["D1-DE", "DE-D1"]:
