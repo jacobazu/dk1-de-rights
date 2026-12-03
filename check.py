@@ -14,15 +14,20 @@ if not TOKEN:
 def get(call, **params):
     r = requests.get(f"{URL}/{call}", params=params, headers={"AUTH_API_KEY": TOKEN}, timeout=60)
     print(f"{call} {params}: HTTP {r.status_code}")
-    return r.json() if r.ok else None
+    if not r.ok:
+        print("  error:", r.text[:300])  # jao's error message, not data
+        return None
+    return r.json()
 
 
 corridors = get("getcorridors") or []
 print("corridors:", len(corridors), "| D1-DE listed:", "D1-DE" in str(corridors), "| DE-D1 listed:", "DE-D1" in str(corridors))
+print("horizons:", get("gethorizons"))
 
-# one 31-day window now, one in 2022 just after Energinet's own data stops
+# one 31-day window now, one in 2022 just after Energinet's own data stops; dates as in jao's guide
 for corridor in ["D1-DE", "DE-D1"]:
     for start, end in [("2026-11-01", "2026-11-30"), ("2022-10-01", "2022-10-31")]:
-        auctions = get("getauctions", corridor=corridor, horizon="Monthly", fromdate=start, todate=end)
+        auctions = get("getauctions", corridor=corridor, fromdate=f"{start}-00:00:00", todate=f"{end}-23:59:59")
         if auctions:
             print(f"  {len(auctions)} auctions; fields: {sorted(auctions[0].keys())}")
+            print("  horizons in the answer:", sorted({str(a.get("horizonName")) for a in auctions}))
